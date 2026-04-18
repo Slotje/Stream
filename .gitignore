@@ -1,0 +1,36 @@
+## macOS / Finder
+.DS_Store
+._*
+
+## Xcode
+build/
+DerivedData/
+*.xcuserstate
+*.xcuserdatad/
+xcuserdata/
+*.xcscmblueprint
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+## Xcode workspace (generated from project.yml + CocoaPods)
+StreamApp.xcworkspace/
+StreamApp.xcodeproj/
+
+## CocoaPods
+Pods/
+Podfile.lock
+
+## Swift Package Manager
+.build/
+Package.resolved
+.swiftpm/
+
+## fastlane
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/**/*.png
+fastlane/test_output
