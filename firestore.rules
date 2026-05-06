@@ -1,0 +1,57 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAcceptedFriend(authorUid) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(authorUid)/friends/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(authorUid)/friends/$(request.auth.uid)).data.status == 'accepted';
+    }
+
+    // User profiles: author writes; self or accepted friends read.
+    match /users/{uid} {
+      allow read: if isSelf(uid) || isAcceptedFriend(uid);
+      allow create: if isSelf(uid)
+        && request.resource.data.id == uid
+        && request.resource.data.username is string;
+      allow update: if isSelf(uid);
+      allow delete: if false;
+
+      match /friends/{friendUid} {
+        // Each user reads their own friend edges.
+        allow read: if isSelf(uid);
+        // Writes allowed either by the edge owner (uid) OR by the counterpart
+        // so a request can mirror itself.
+        allow create, update, delete: if isSelf(uid) || isSelf(friendUid);
+      }
+    }
+
+    // Username claims: first-come-first-served.
+    match /usernames/{username} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // Posts: authors write; self + accepted friends read.
+    match /posts/{postId} {
+      allow read: if isSignedIn()
+        && (request.auth.uid == resource.data.uid
+            || isAcceptedFriend(resource.data.uid));
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.score is int
+        && request.resource.data.score >= 1
+        && request.resource.data.score <= 10;
+      allow update, delete: if isSignedIn() && resource.data.uid == request.auth.uid;
+    }
+  }
+}

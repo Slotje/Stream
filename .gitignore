@@ -16,18 +16,17 @@ xcuserdata/
 *.dSYM.zip
 *.dSYM
 
-## Xcode workspace (generated from project.yml + CocoaPods)
-StreamApp.xcworkspace/
-StreamApp.xcodeproj/
-
-## CocoaPods
-Pods/
-Podfile.lock
+## Xcode project (generated from project.yml by XcodeGen)
+SplitG.xcodeproj/
+SplitG.xcworkspace/
 
 ## Swift Package Manager
 .build/
 Package.resolved
 .swiftpm/
+
+## Firebase — dit bestand bevat je eigen project-keys
+SplitG/GoogleService-Info.plist
 
 ## fastlane
 fastlane/report.xml

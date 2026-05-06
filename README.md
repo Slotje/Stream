@@ -1,117 +1,171 @@
-# Stream
+# Split the G
 
-iOS/iPadOS-app waarmee je films en series van je eigen **Jellyfin**-mediaserver naar
-een **Chromecast** streamt — een Chromecast-vervanger voor AirPlay.
+iOS-app waarmee je jouw [Guinness Split the G](https://www.guinness.com/)-poging
+laat scoren. Neem een slok tot het bierniveau precies door het midden van de
+**G** op je glas loopt, maak een foto, en de app geeft je een score van
+**1 t/m 10**. Post 'm in je feed om vrienden te pesten.
 
-> De iPhone fungeert als afstandsbediening. Zodra je op *Cast* tikt haalt de
-> Chromecast zélf de stream rechtstreeks op bij je Jellyfin-server, dus de
-> kwaliteit is niet beperkt door je telefoon.
+## Wat kan de app?
 
-## Wat heb je nodig?
+- **Camera-analyse**: Apple Vision herkent het GUINNESS-logo op je glas,
+  detecteert de stout/foam-grens en berekent hoe dicht die door het midden
+  van de G loopt.
+- **Score 1–10** met label (*Splash* → *Legendary Split*).
+- **Lokale geschiedenis**: alle pogingen blijven op je toestel (SwiftData).
+- **Feed met vrienden**: deel foto + score; alleen wederzijds geaccepteerde
+  vrienden zien je posts.
+- **Sign in with Apple** — geen wachtwoorden, geen e-mail-tracking.
 
-- **macOS** met **Xcode 15 of nieuwer** (vereist voor iOS-builds).
-- Een **iPhone of iPad** met iOS 17+.
-- **Apple ID** → een gratis Apple Developer account volstaat om de app via Xcode
-  op je eigen toestel te zetten. Betaald ($99/jaar) is alleen nodig voor App
-  Store-distributie of langere geldigheid dan 7 dagen.
-- **Chromecast** (Chromecast 3, Ultra, Google TV, of ingebouwd in een tv).
-- **Jellyfin-server** draaiend op NAS, Raspberry Pi, Mac of PC — zie
-  <https://jellyfin.org>. Zorg dat de server en je iPhone/Chromecast op **hetzelfde
-  WiFi-netwerk** zitten.
-- **CocoaPods** (`sudo gem install cocoapods`) — installeert de Google Cast SDK.
-- **XcodeGen** (`brew install xcodegen`) — genereert het Xcode-project uit
-  `project.yml`, zodat het niet in git hoeft.
+## Vereisten
 
-## Project opzetten (eenmalig)
+- macOS + **Xcode 15** of nieuwer.
+- iPhone met **iOS 17+**.
+- Apple ID (gratis dev-account volstaat).
+- **XcodeGen** (`brew install xcodegen`).
+- Een Firebase-project (gratis Spark-tier is ruim voldoende) — zie hieronder.
+
+## Firebase-project opzetten (eenmalig)
+
+1. Ga naar <https://console.firebase.google.com> en maak een project, bv.
+   `splitg-<je-initialen>`.
+2. Enable:
+   - **Authentication** → Sign-in method → **Apple** (aan).
+   - **Firestore Database** → in production-mode (rules worden straks
+     gedeployd).
+   - **Storage** → in production-mode.
+3. Voeg onder *Project Settings → Your apps* een **iOS-app** toe met bundle
+   ID `com.example.splitg` (of je eigen variant — pas dan `project.yml`
+   aan).
+4. Download `GoogleService-Info.plist` en plaats het in `SplitG/`. Dit
+   bestand staat in `.gitignore`, dus wordt niet gecommit.
+5. Installeer de Firebase-CLI (`npm i -g firebase-tools`) en deploy de
+   rules:
+   ```bash
+   firebase login
+   firebase use --add     # kies het project
+   firebase deploy --only firestore:rules,storage:rules,firestore:indexes
+   ```
+
+## Xcode-project genereren
+
+Dependencies worden via **Swift Package Manager** geladen (staat in
+`project.yml`). Geen CocoaPods nodig.
 
 ```bash
-# 1. Clone of open deze repo
 cd Stream
-
-# 2. Genereer StreamApp.xcodeproj op basis van project.yml
 xcodegen generate
-
-# 3. Installeer Google Cast SDK via CocoaPods
-pod install
-
-# 4. Open de workspace (NIET het .xcodeproj)
-open StreamApp.xcworkspace
+open SplitG.xcodeproj
 ```
 
 In Xcode:
 
-1. Selecteer het target **StreamApp**.
-2. Tab **Signing & Capabilities** → kies je persoonlijke Apple-team. Xcode
-   genereert dan automatisch een provisioning profile.
-3. Pas eventueel de **Bundle Identifier** aan (bv. `com.jouwnaam.stream`) — hij
-   moet wereldwijd uniek zijn voor je team.
-4. Sluit je iPhone/iPad aan met een kabel en kies hem als run-destination.
-5. ⌘R om te builden en te installeren.
-6. Op het toestel één keer **Instellingen → Algemeen → VPN & Apparaatbeheer** om
-   de ontwikkelaar te vertrouwen (alleen bij gratis account).
+1. Selecteer het target **SplitG** → tab *Signing & Capabilities* → kies je
+   persoonlijke Apple-team.
+2. Pas eventueel de Bundle Identifier aan (moet uniek zijn voor je team).
+3. *Signing & Capabilities* bevat al **Sign in with Apple** via
+   `SplitG/SplitG.entitlements`; laat 'm aan staan.
+4. Sluit je iPhone aan, kies hem als run-destination, ⌘R.
 
 ## App-flow
 
-1. **Eerste start**: vul de URL van je Jellyfin-server in (bv.
-   `http://jellyfin.local:8096`). Tik *Controleer server* → groene bevestiging.
-2. Log in met je Jellyfin-gebruikersnaam en -wachtwoord. Toegangstoken wordt in
-   de **Keychain** bewaard.
-3. **Bibliotheek** toont posters. Via het hamburger-menu wissel je tussen
-   libraries (Films, Series, ...).
-4. Tik op de **Cast-knop** in de rechterbovenhoek en kies je Chromecast.
-5. Open een film of aflevering → knop **Cast naar <naam>** start afspelen op de
-   Chromecast. De **expanded controller** opent automatisch met pauze, seek,
-   volume, ondertitel-selectie.
-6. De **mini-controller** onderaan blijft zichtbaar zolang er iets speelt, ook
-   als je terug bladert in de bibliotheek.
+1. **Onboarding** (één keer) met een referentie-foto.
+2. **Sign in with Apple** → kies een unieke username (3–20 tekens,
+   `[a-z0-9_]`).
+3. **Capture**-tab: richt de camera op je glas, centreer de G in het
+   kader, tap de shutter. Binnen ~1 s krijg je een score.
+4. **Post naar Feed**, **Delen** via systeem-share-sheet, of **Opnieuw**
+   proberen.
+5. **Feed**-tab: tijdslijn van jezelf + geaccepteerde vrienden.
+6. **Profiel**-tab: je hele lokale historie, vrienden zoeken, verzoeken
+   beheren, uitloggen.
 
-## Transcoding (H.264/AAC)
-
-Chromecasts kunnen niet alles direct afspelen (HEVC 10-bit, DTS, enz.). In de
-detailweergave kun je **"Forceer transcoding"** aanzetten — dan bouwt Jellyfin
-een HLS-stream naar `h264/aac`. Laat 'm uit als direct-play werkt: dat is
-kwalitatief beter en belast de server niet.
-
-## Projectstructuur
+## Project­structuur
 
 ```
 Stream/
-├── Podfile                         Google Cast SDK via CocoaPods
-├── project.yml                     XcodeGen-spec → genereert .xcodeproj
+├── project.yml                  XcodeGen-spec (SPM → Firebase)
+├── firebase.json                firebase deploy-entry
+├── firestore.rules              security rules
+├── firestore.indexes.json
+├── storage.rules
 ├── README.md
-└── StreamApp/
-    ├── Info.plist                  Bonjour + Local Network permissies
-    ├── StreamApp.swift             @main SwiftUI App + RootView
-    ├── AppDelegate.swift           Initialiseert GCKCastContext
+└── SplitG/
+    ├── SplitGApp.swift          @main + FirebaseApp.configure()
+    ├── RootView.swift           routing (onboarding/auth/main)
+    ├── Info.plist               camera + photo permissions
+    ├── SplitG.entitlements      Sign in with Apple
+    ├── GoogleService-Info.plist.example
     ├── Core/
-    │   ├── CastManager.swift       Session + loadMedia wrapper
-    │   ├── JellyfinClient.swift    REST client + stream-URL builders
-    │   ├── KeychainStore.swift     Token opslag
-    │   └── AuthStore.swift         ObservableObject voor login-state
+    │   ├── SplitDetector.swift      Vision + luminance
+    │   ├── ScoreCalculator.swift    splitRatio → 1..10
+    │   ├── GuinnessTheme.swift      kleuren
+    │   └── ImageStore.swift         JPEG's in Documents
+    ├── Models/
+    │   ├── Attempt.swift            @Model (SwiftData)
+    │   ├── AppUser.swift
+    │   ├── Post.swift
+    │   └── FriendEdge.swift
+    ├── Services/
+    │   ├── AuthService.swift        SIWA → Firebase
+    │   ├── UserService.swift        profielen + username-claim
+    │   ├── FriendsService.swift     verzoeken + lijst
+    │   ├── PostService.swift        upload + Firestore-write
+    │   └── FeedService.swift        live friend-feed
     ├── Features/
-    │   ├── Connect/ConnectView.swift
-    │   ├── Library/LibraryView.swift
-    │   ├── Detail/DetailView.swift
-    │   └── Player/
-    │       ├── CastButton.swift            GCKUICastButton → SwiftUI
-    │       ├── MiniController.swift        GCKUIMiniMediaControls host
-    │       └── ExpandedController.swift    presentDefaultExpandedMediaControls
+    │   ├── Onboarding/OnboardingView.swift
+    │   ├── Auth/{SignInView,PickUsernameView}.swift
+    │   ├── Main/MainTabsView.swift
+    │   ├── Capture/{CameraScreen,CameraView,CameraController,ResultView}.swift
+    │   ├── Feed/{FeedView,PostCardView}.swift
+    │   └── Profile/{ProfileView,FriendsView,FriendSearchView}.swift
     └── Resources/Assets.xcassets
+        ├── AccentColor              Guinness-goud
+        ├── StoutBlack
+        ├── AppIcon
+        ├── Logo                     (placeholder)
+        └── PerfectSplitReference    (placeholder)
 ```
+
+## Assets aanvullen
+
+`PerfectSplitReference` is leeg — plaats daar een rechtenvrije foto van een
+pint met een perfecte split (onboarding). Idem voor `Logo` en `AppIcon`.
+
+## Privacy
+
+- Camera-beelden worden lokaal geanalyseerd (Apple Vision); er gaat niks
+  naar een server tot *jij* expliciet op **Post naar Feed** tikt.
+- Lokale historie blijft op je toestel, ook na uitloggen.
+- Feed-posts zijn alleen zichtbaar voor **wederzijds geaccepteerde
+  vrienden** (afgedwongen in `firestore.rules` en `storage.rules`).
+
+## Tests
+
+`SplitGTests/ScoreCalculatorTests.swift` valideert de 1–10 mapping
+(grenswaarden, slechte-confidence-fallback). Draai ze met ⌘U in Xcode.
+
+Aanrader voor Firebase:
+
+```bash
+firebase emulators:start --only auth,firestore,storage
+```
+
+en laat de app in DEBUG naar de emulator wijzen (zie
+`FirebaseApp.configure()` + optionele `useEmulator(...)`-aanroepen).
 
 ## Probleemoplossing
 
 | Symptoom | Oplossing |
 |---|---|
-| Cast-knop verschijnt niet | Zelfde WiFi? `NSBonjourServices`/`NSLocalNetworkUsageDescription` aanwezig in Info.plist? Eerste start: iOS vraagt toestemming voor lokaal netwerk — deze moet *Toestaan* zijn (Instellingen → Stream). |
-| "Server niet bereikbaar" | URL inclusief poort (`:8096`). HTTP vs HTTPS klopt. Jellyfin bereikbaar vanaf het iPhone-netwerk (niet alleen localhost). |
-| Film start niet op Chromecast | Zet *Forceer transcoding* aan. Check Jellyfin server-log voor codec- of container-issues. |
-| Build-fout over arm64 simulator | De `EXCLUDED_ARCHS` in `Podfile` dekt dit; run `pod install` opnieuw. |
-| App valt na 7 dagen uit | Gratis dev-account beperking. Open Xcode en run opnieuw, of neem een betaald account. |
+| Crash bij start met "FirebaseApp.configure" | `GoogleService-Info.plist` staat niet in `SplitG/`. |
+| Sign in with Apple mislukt | Apple-method niet enabled in Firebase Auth, of Apple-team niet gekoppeld in Xcode. |
+| "Permission denied" bij post | Rules niet gedeployd (`firebase deploy --only firestore:rules,storage:rules`). |
+| Score is altijd 1 (*Splash*) | Logo zat niet volledig in beeld; zorg voor goede belichting en een scherpe GUINNESS-tekst. |
+| Vrienden-zoekopdracht leeg | Index-propagatie duurt soms een minuut na het aanmaken van een nieuwe user. |
 
-## Uitbreidingen (buiten MVP-scope)
+## Vervolgideeën (out of scope v1)
 
-- Voortgangs-sync terug naar Jellyfin (`/Sessions/Playing/Progress`).
-- Offline download.
-- Custom Styled Media Receiver voor eigen branding.
-- Plex/Emby adapter achter hetzelfde `JellyfinClient`-achtige protocol.
+- Push-notificaties bij friend-request of nieuwe post.
+- Leaderboard per week / maand.
+- Moderatie + *rapporteer*-flow.
+- Android/web-client via Firebase hetzelfde datamodel.

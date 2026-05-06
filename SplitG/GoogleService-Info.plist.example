@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Placeholder for Firebase-configuration.
+
+  Hoe vul je dit bestand?
+
+  1. Ga naar https://console.firebase.google.com en maak een nieuw project
+     (bv. 'splitg-<je-initialen>'). Enable Authentication, Firestore en
+     Cloud Storage.
+  2. Voeg onder Project Settings → Your apps een iOS-app toe met
+     bundle ID 'com.example.splitg' (of je eigen variant — pas dan
+     project.yml aan).
+  3. Download 'GoogleService-Info.plist' en sla het op als
+     SplitG/GoogleService-Info.plist (dus ZONDER '.example').
+  4. In Authentication → Sign-in method, enable 'Apple'.
+  5. Deploy de security rules uit de root:
+        firebase deploy --only firestore:rules,storage:rules
+
+  Dit bestand (met '.example') blijft in git; het echte
+  GoogleService-Info.plist staat in .gitignore.
+-->
+<plist version="1.0">
+<dict/>
+</plist>
